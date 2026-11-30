@@ -1,0 +1,38 @@
+name: Build EXE
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: circle_touch_points
+          - name: cylinder_touch_points
+    steps:
+      - name: Забрать файлы репозитория
+        uses: actions/checkout@v4
+
+      - name: Установить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Установить пакеты
+        run: pip install pyinstaller numpy matplotlib
+
+      - name: Собрать ${{ matrix.name }}
+        run: >
+          pyinstaller --onefile --noconsole
+          --name ${{ matrix.name }}
+          --collect-data matplotlib
+          --collect-submodules matplotlib.backends.backend_tkagg
+          ${{ matrix.name }}.py
+
+      - name: Выложить готовый EXE как артефакт
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}_exe
+          path: dist/${{ matrix.name }}.exe
